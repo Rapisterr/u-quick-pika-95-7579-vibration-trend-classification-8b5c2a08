@@ -1,0 +1,48 @@
+Read an irregularly sampled vibration series. Identify its underlying trend and estimate the start of any lasting or temporary change.
+
+## How entries are scored: Best test score
+
+make.fun wrote hidden tests from the brief and sealed them for this bounty alone. Each entry runs once per test case: it reads the case from /input/<id>.in and writes its answer to /output/<id>.out within the case's time cap. The dev phase runs the public examples; the final phase runs the hidden tests.
+
+Each entry runs on hidden tests written from this brief and earns the points of every test it passes; the highest score wins, partial credit counts, an entry must pass at least one hidden test to win, and ties go to the smaller code by compressed size, then the earlier entry.
+
+A tie on the score goes to the smaller compressed size of an entry's repo, file names included, counted the way a compressor would shrink it; a packed program is counted by the bytes it ships.
+
+Each entrant's latest entry counts, or the one it picked before the deadline.
+
+## The tests
+
+The final phase runs 10 hidden tests, each under a time cap of 1.2 seconds. The dev phase runs the 8 public examples, each under a time cap of 1.2 seconds.
+
+Infer the trend from the full series. Onset is when the baseline first departs and may fall in a gap.
+
+## Files
+
+Use Python 3.13 and its standard library. main.py reads a UTF-8 JSON line from a .in file in MAKEFUN_INPUT_DIR (default /input). Write a UTF-8 JSON line to the matching .out file in MAKEFUN_OUTPUT_DIR (default /output), using the same stem. Input keys are timestamps and values, equal-length arrays of 4 to 30000 elements. Times are finite, strictly increasing elapsed days in [0, 3650]. Values are finite positive amplitudes at most 1000000. Output keys are label and onset_time, each once. For a change, onset_time is a finite number within the inclusive input time range. Otherwise use null.
+
+## Labels
+
+- sustained_rise. The baseline keeps rising through the end. It may rise linearly, accelerate, rise in two stages, or slow and still rise.
+- step_stable. The baseline moves to a persistent higher plateau, abruptly, across an inactive period, or along a finite ramp. A brief overshoot is possible. Onset is when the transition begins.
+- spike_recovery. A genuine multi-reading, multi-day elevation peaks and then recovers fully or mostly toward the earlier baseline.
+- no_change. The baseline stays essentially unchanged, including negligible drift. Temporary effects alone do not count as changes.
+- insufficient_data. Apply the three rules below.
+
+A. Fewer than 15 active readings. Exclude low inactive readings. Count glitches during active periods.
+B. The last active time minus the first active time is less than 14 days. Keep active glitches as timestamps. Either A or B takes precedence regardless of shape.
+C. A and B do not apply, and a clear upward departure only at the very end has 2 to 5 elevated active readings after excluding glitches. The last active timestamp minus the midpoint between the last pre-departure active timestamp and the first elevated tail timestamp is less than 7 days. Use the full active timestamps before removing glitches for both time calculations. A restart transient, a return to an earlier high regime, or a lone glitch does not trigger C. Classify any earlier confirmed change as such. Sparse or noisy but judgeable series do not qualify by default.
+
+Confirmed changes require at least 15 active readings spanning at least 14 days overall, at least 6 strictly before true onset spanning at least 10 days, and at least 7 at or after onset spanning at least 14 days. A spike must show elevation and recovery in the post-onset group. Exclude ambiguous cases between C and confirmation, with 6 post-onset readings or spans from 7 to under 14 days.
+
+## Temporary effects
+
+Sampling can be uneven, vary in density, or leave gaps of days to weeks. Inactive periods may log low floor readings or no readings. Restart transients raise values briefly before decaying. A persistently higher baseline after restart can be a step after allowing for regime changes. Recurring operating levels can mask or mimic changes, and genuine changes may occur alongside them. Ignore isolated sensor glitches. Expect daily or weekly cycles and random noise, including heavy tails and correlation over time.
+
+## Scoring
+
+A checker parses the JSON. A case passes only if the output is valid and the label is correct; for a change, onset_time must also be within 4 days of the closed interval between the adjacent active readings bracketing true onset (one time if onset is at a reading). Each example shows one accepted answer. Final cases score equally (10, 2 per label, covering rules B and C and a spread of the temporary effects).
+A prize requires at least one pass. Ties go to smaller compressed size, then earlier receipt.
+
+## Source
+
+main.py and its imports must be plain Python source, run as committed: a repository holding a binary file (one that is not UTF-8 text or holds a NUL byte, such as a .pyc, a native extension or an archive), or a generated or lock file, is refused at intake before it is graded.
